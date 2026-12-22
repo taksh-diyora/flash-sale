@@ -12,12 +12,14 @@ async function createOrder(userId, idempotencyKey, items){
 
         for(const { productId, quantity } of items){
             const invResult = await client.query(
-                'SELECT quantity FROM inventory WHERE product_id = $1',
-                [productId]
+                `UPDATE inventory
+                SET quantity = quantity - $1
+                WHERE productId = $2 AND quantity >= $1
+                RETURNING quantity`,
+                [quantity, productId]
             );
-            const inventoryRow = invResult.rows[0];
-
-            if(!inventoryRow || inventoryRow.quantity < quantity){
+            
+            if(invResult.rowCount === 0){
                 await client.query('ROLLBACK');
                 return { success : false, reason : 'OUT_OF_STOCK' };
             }
@@ -44,11 +46,6 @@ async function createOrder(userId, idempotencyKey, items){
             await client.query(
                 `INSERT INTO order_items (order_id, product_id, quantity, unit_price_cents) VALUES ($1, $2, $3, $4)`,
                 [orderId, productId, quantity, unitPriceCents]
-            );
-
-            await client.query(
-                'UPDATE inventory SET quantity = quantity - $1 WHERE product_id = $2',
-                [quantity, productId]
             );
         }
 
