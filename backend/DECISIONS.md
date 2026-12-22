@@ -19,3 +19,4 @@
 - idempotency_key is a UUID column, not plain text. The client must generate a real UUID per checkout attempt; retries reuse the same one.
 - createOrder's stock check has no locking yet. This version can oversell under concurrent requests - deliberately left broken, to be fixed with locking in the concurrency phase.
 - Builder pattern (OrderBuilder) is not yet wired into createOrder. createOrder validates inline for now; integrating the builder is deferred until request-layer validation is added.
+- Inventory concurrency uses an atomic conditional UPDATE (quantity = quantity - $1 WHERE quantity >= $1), not optimistic locking with a version column. One round trip instead of two; Postgres's row-level locking on UPDATE makes the check-and-decrement atomic without extra machinery. rowCount === 0 means insufficient stock. The version column is dropped, since quantity is the only contended field.
