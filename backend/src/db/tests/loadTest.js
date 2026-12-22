@@ -1,5 +1,5 @@
-const { pool } = require("./pool");
-const { createOrder } = require("./repositories/orderRepository");
+const { pool } = require("../pool");
+const { createOrder } = require("../repositories/orderRepository");
 
 const CONCURRENT_REQUESTS = 500;
 const STARTING_STOCK = 25;
