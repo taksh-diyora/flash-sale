@@ -14,7 +14,7 @@ async function createOrder(userId, idempotencyKey, items){
             const invResult = await client.query(
                 `UPDATE inventory
                 SET quantity = quantity - $1
-                WHERE productId = $2 AND quantity >= $1
+                WHERE product_id = $2 AND quantity >= $1
                 RETURNING quantity`,
                 [quantity, productId]
             );
@@ -34,11 +34,9 @@ async function createOrder(userId, idempotencyKey, items){
             itemDetails.push({ productId, quantity, unitPriceCents });
         }
 
-        const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
-
         const orderResult = await client.query(
-            `INSERT INTO orders (user_id, idempotency_key, total_price_cents, expires_at) VALUES ($1, $2, $3, $4) RETURNING id`,
-            [userId, idempotencyKey, totalPriceCents, expiresAt]
+            `INSERT INTO orders (user_id, idempotency_key, total_price_cents, expires_at) VALUES ($1, $2, $3, now() + interval '10 minutes') RETURNING id`,
+            [userId, idempotencyKey, totalPriceCents]
         );
         const orderId = orderResult.rows[0].id;
 
